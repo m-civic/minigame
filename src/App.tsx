@@ -80,6 +80,7 @@ export const App: React.FC = () => {
       <InputBar
         totalGuesses={game.guesses.length}
         hitGuesses={game.hitGuessesCount}
+        durationSeconds={game.durationSeconds}
         onGuess={game.handleGuess}
         onOpenHints={() => modals.setIsHintModalOpen(true)}
         isWon={game.isWon}

@@ -7,6 +7,7 @@ import { StatsRibbon } from '@/components/input/StatsRibbon';
 export interface InputBarProps {
   totalGuesses: number;
   hitGuesses: number;
+  durationSeconds: number;
   onGuess: (rawWord: string) => void;
   onOpenHints: () => void;
   isWon: boolean;
@@ -22,6 +23,7 @@ export interface InputBarProps {
 export const InputBar: React.FC<InputBarProps> = ({
   totalGuesses,
   hitGuesses,
+  durationSeconds,
   onGuess,
   onOpenHints,
   isWon,
@@ -112,6 +114,7 @@ export const InputBar: React.FC<InputBarProps> = ({
           totalGuesses={totalGuesses}
           hitGuesses={hitGuesses}
           accuracy={accuracy}
+          durationSeconds={durationSeconds}
           focusedWord={focusedWord}
           focusedMatchCount={focusedMatchCount}
           currentMatchIndex={currentMatchIndex}

@@ -45,7 +45,7 @@ Ker je repozitorij javen, je aplikacija zasnovana z najvišjo stopnjo varnosti:
 │       └── utils/            # Strežniški Porter Stemmer, maskiranje ugank, Wikipedia uvoz
 ├── prisma/                   # Podatkovni model (8 tabel + 5 PostgreSQL ENUM tipov) in seed skripta
 ├── public/puzzles/           # Predpripravljene dnevne in arhivske uganke
-├── scripts/                  # Avtomatski testi pogojev sprejemljivosti (US-01 do US-15)
+├── scripts/                  # Vitest testi (funkcijski, API, statični React) ter skripte za gradnjo in deploy
 ├── src/                      # Uporabniški vmesnik (React + TypeScript + Tailwind CSS)
 │   ├── components/           # Glava, dokument, vnosna vrstica, stranska vrstica, modalna okna
 │   ├── context/              # AuthContext (prijava, registracija, vloge)
@@ -122,10 +122,10 @@ V modalnem oknu za prijavo lahko z enim klikom izberete enega izmed predpripravl
 
 ## 🧪 Preverjanje pogojev sprejemljivosti, grajenje in lintanje
 
-V projektu so pripravljeni avtomatski testi, ki preverijo vse uporabniške zgodbe (`US-01` do `US-15`), strežniško maskiranje (`ADR 0003`) in varnostne mehanizme:
+Uporabniške zgodbe `US-01` do `US-16` so opisane v [docs/05-uporabniske-zgodbe.md](docs/05-uporabniske-zgodbe.md). Vitest vključuje funkcijske, API in statične React teste (tudi strežniško maskiranje po `ADR 0003` in varnostne mehanizme); ne izvaja brskalnika in ne preverja vseh sprejemnih kriterijev. Brskalniške poti preverjamo ločeno s Playwright MCP (glej [Agentno programiranje](#agentno-programiranje)):
 
 ```bash
-# Zagon end-to-end testov pogojev sprejemljivosti (US-01 do US-15) in logike igre
+# Vitest: funkcijski, API in statični React testi
 npm test
 
 # Preverjanje kakovosti kode (Oxlint)
@@ -145,6 +145,52 @@ Workflow [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) se sproži
 2. **build** — z npm cache zgradi frontend in backend ter backend Docker sliko; rezultate shrani kot artefakte.
 3. **test** — zažene teste frontenda in backenda; poročilo o pokritosti kode shrani kot artefakt.
 4. **deploy** — samo ob pushu na `main` in po uspešnih jobih lint, build in test: v okolju `production` namesti artefakte iz joba build (frontend na Cloudflare Pages, backend na Render prek GHCR).
+
+---
+
+## Agentno programiranje
+
+Repozitorij je pripravljen za delo s Claude Code ob upoštevanju projektnih navodil in zaščit.
+
+**Predpogoji:** nameščen in prijavljen Claude Code, Google Chrome (za Playwright MCP) ter Node.js 24 za skladnost s CI.
+
+Iz korena projekta:
+
+```bash
+npm ci
+npm run dev
+```
+
+V drugem terminalu, prav tako iz korena projekta, zaženite `claude` in se po potrebi prijavite z `/login`.
+
+### Navodila in skilli
+
+[`AGENTS.md`](AGENTS.md) določa obseg dela, strukturo projekta, ukaze, obvezna preverjanja in spremembe, ki zahtevajo izrecno potrditev. Enovrstični [`CLAUDE.md`](CLAUDE.md) vsebuje le `@AGENTS.md`, zato Claude Code naloži ista navodila.
+
+| Skill | Namen | Ukaz |
+| :--- | :--- | :--- |
+| [`minigame-gameplay`](.claude/skills/minigame-gameplay/SKILL.md) | Dodajanje ali sprememba igralnih funkcionalnosti po potrjeni uporabniški zgodbi z obstoječim stanjem in komponentami | `/minigame-gameplay` |
+| [`minigame-verify`](.claude/skills/minigame-verify/SKILL.md) | Pisanje in izvajanje testov, preverjanje z Vitest in Oxlint ter lokalni brskalniški preizkus s Playwright MCP | `/minigame-verify` |
+
+### Hooki in zaščite (`.claude/settings.json`)
+
+* **PostToolUse:** po `Edit`/`Write`/`MultiEdit` z Oxlint preveri posamezno urejeno JS/TS datoteko in agentu vrne rezultat; ne nadomesti `npm run lint` in `npm test`.
+* **PreToolUse:** dovoli le točne Bash ukaze s seznama `permissions.allow`, izvedene iz korena repozitorija; druge zavrne.
+* **Read/Edit deny:** varuje `.env*` in ključe (`.pem`, `.key`, `.p12`, `.pfx`, `id_rsa*`, `id_ed25519*`, `.ssh`, `.aws`). Zaščitene so tudi nastavitve in hooki, PowerShell je onemogočen.
+
+To so omejitve orodja Claude Code, ne OS peskovnik: dovoljeni npm ukazi in hooki izvajajo kodo repozitorija.
+
+### Playwright MCP
+
+Korenska [`.mcp.json`](.mcp.json) določa uradni strežnik `@playwright/mcp@0.0.86`, ki ga Claude Code iz konfiguracije zažene kot stdio proces prek `npx`, z brskalnikom Chrome v načinu headless in isolated. Konfiguracija ne vsebuje tokenov ali gesel in aplikaciji ne dodaja odvisnosti.
+
+1. Ob zagonu `claude` odobrite projektni strežnik `playwright`.
+2. Povezavo preverite z `/mcp` ali v terminalu z `claude mcp get playwright`.
+3. Ob zagnanem `npm run dev` prek MCP orodij odprite `http://localhost:5173`.
+
+### Primer: US-16
+
+Prikaz porabljenega časa med igro: [spec.md](docs/specs/001-live-timer/spec.md), [plan.md](docs/specs/001-live-timer/plan.md), [tasks.md](docs/specs/001-live-timer/tasks.md).
 
 ---
 

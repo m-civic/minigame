@@ -13,6 +13,10 @@ import {
   findTitleHintCandidate
 } from '../src/utils/game-rules';
 import { DocumentToken } from '../src/components/document/DocumentToken';
+import { formatDuration } from '../src/utils/format-duration';
+import { StatsRibbon } from '../src/components/input/StatsRibbon';
+import { InputBar } from '../src/components/input/InputBar';
+import { WinModal } from '../src/components/modals/WinModal';
 
 const puzzle: Puzzle = JSON.parse(readFileSync('public/puzzles/today.json', 'utf8'));
 
@@ -140,5 +144,43 @@ describe('Frontend: prikaz žetona React', () => {
 
   test('pravkar razkrita beseda dobi razred animacije', () => {
     expect(renderToken(true, true)).toContain('token-just-revealed');
+  });
+});
+
+describe('US-16: prikaz porabljenega časa', () => {
+  test.each([
+    [0, '00:00'], [59, '00:59'], [60, '01:00'], [125, '02:05'], [6000, '100:00']
+  ])('formatDuration(%i) → %s', (seconds, expected) => {
+    expect(formatDuration(seconds)).toBe(expected);
+  });
+
+  const renderRibbon = (durationSeconds: number) => renderToStaticMarkup(
+    <StatsRibbon totalGuesses={3} hitGuesses={2} accuracy={67}
+      durationSeconds={durationSeconds} isWon={false} onOpenHints={() => {}} />
+  );
+
+  test('StatsRibbon izpiše čip ČAS v obliki mm:ss', () => {
+    const html = renderRibbon(125);
+    expect(html).toContain('ČAS: <strong>02:05</strong>');
+    expect(html).toContain('POSKUSI: <strong>3</strong>');
+  });
+
+  test('InputBar posreduje durationSeconds v StatsRibbon', () => {
+    const html = renderToStaticMarkup(
+      <InputBar totalGuesses={0} hitGuesses={0} durationSeconds={60}
+        onGuess={() => {}} onOpenHints={() => {}} isWon={false} />
+    );
+    expect(html).toContain('ČAS: <strong>01:00</strong>');
+  });
+
+  test('WinModal in StatsRibbon prikažeta enak čas za isto vrednost', () => {
+    const modalHtml = renderToStaticMarkup(
+      <WinModal isOpen onClose={() => {}} puzzleNumber={2} articleTitle="Gravity"
+        wikipediaUrl="" totalGuesses={3} hitGuesses={2} hintsUsed={0}
+        currentStreak={1} durationSeconds={125} />
+    );
+    expect(modalHtml).toContain('02:05');
+    expect(modalHtml).toContain('ČAS');
+    expect(renderRibbon(125)).toContain('<strong>02:05</strong>');
   });
 });
