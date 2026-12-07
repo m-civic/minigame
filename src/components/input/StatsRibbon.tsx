@@ -1,11 +1,13 @@
 import React from 'react';
 import { Lightbulb } from 'lucide-react';
 import { soundFX } from '@/utils/audio';
+import { formatDuration } from '@/utils/format-duration';
 
 interface StatsRibbonProps {
   totalGuesses: number;
   hitGuesses: number;
   accuracy: number;
+  durationSeconds: number;
   focusedWord?: string | null;
   focusedMatchCount?: number;
   currentMatchIndex?: number;
@@ -20,6 +22,7 @@ export const StatsRibbon: React.FC<StatsRibbonProps> = ({
   totalGuesses,
   hitGuesses,
   accuracy,
+  durationSeconds,
   focusedWord = null,
   focusedMatchCount = 0,
   currentMatchIndex = 0,
@@ -40,6 +43,9 @@ export const StatsRibbon: React.FC<StatsRibbonProps> = ({
         </span>
         <span className="wf-box" style={{ padding: '4px 10px', fontSize: '0.76rem', fontFamily: 'var(--font-mono)' }}>
           NATANČNOST: <strong>{accuracy}%</strong>
+        </span>
+        <span className="wf-box" style={{ padding: '4px 10px', fontSize: '0.76rem', fontFamily: 'var(--font-mono)' }}>
+          ČAS: <strong>{formatDuration(durationSeconds)}</strong>
         </span>
 
         {/* US-02 AC #3 & #4: Gumba »Prejšnji« in »Naslednji« ter števec »Zadetek X od Y« */}

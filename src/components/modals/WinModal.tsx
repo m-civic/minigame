@@ -12,6 +12,7 @@ import {
 import type { AchievementItem } from '@/types/game';
 import { soundFX } from '@/utils/audio';
 import { calculateAccuracy } from '@/utils/game-rules';
+import { formatDuration } from '@/utils/format-duration';
 import { useDailyCountdown } from '@/hooks/useDailyCountdown';
 import { Modal } from '@/components/common/Modal';
 
@@ -29,12 +30,6 @@ export interface WinModalProps {
   unlockedAchievements?: AchievementItem[];
   onOpenLeaderboard?: () => void;
   onOpenArchive?: () => void;
-}
-
-function formatDuration(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 export const WinModal: React.FC<WinModalProps> = ({

@@ -20,6 +20,7 @@ build/
 *.cert
 .supabase/
 .mcp*
+!/.mcp.json
 
 # Logs
 logs/

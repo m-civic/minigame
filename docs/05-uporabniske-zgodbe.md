@@ -1,6 +1,6 @@
 # 5. Uporabniške zgodbe in pogoji sprejemljivosti
 
-Dokument vsebuje 15 uporabniških zgodb z natančnimi pogoji sprejemljivosti (*Acceptance Criteria*). Uporabniške zgodbe izhajajo iz funkcionalnosti, definiranih v 1. nalogi, ter sledijo standardni strukturi:
+Dokument vsebuje 16 uporabniških zgodb z natančnimi pogoji sprejemljivosti (*Acceptance Criteria*). Uporabniške zgodbe izhajajo iz funkcionalnosti, definiranih v 1. nalogi, ter sledijo standardni strukturi:
 > **Kot [uporabniška vloga] želim [dejanje/cilj], da [razlog/vrednost].**
 
 Vsi pogoji sprejemljivosti so zastavljeni po načelih **INVEST** (neodvisni, pogajalski, vredni, ocenljivi, obvladljivi in preverljivi).
@@ -200,3 +200,18 @@ Vsi pogoji sprejemljivosti so zastavljeni po načelih **INVEST** (neodvisni, pog
   2. Administrator lahko posameznemu uporabniku spremeni vlogo prek spustnega menija.
   3. Sprememba vloge se takoj zapiše v bazo podatkov in uveljavi ob naslednji zahtevi uporabnika.
   4. Sistem administratorju onemogoči odvzem lastne administratorske vloge, s čimer se prepreči izguba nadzora nad sistemom.
+
+---
+
+### US-16: Prikaz porabljenega časa med igro
+* **Povezana funkcionalnost:** 4. Kratek povzetek rezultata za deljenje [MVP] (porabljeni čas med igro)
+* **Uporabniška vloga:** Gost, Registriran igralec
+* **Uporabniška zgodba:**
+  Kot igralec želim med reševanjem videti porabljeni čas, da lahko spremljam trajanje igre.
+* **Pogoji sprejemljivosti (Acceptance Criteria):**
+  1. Med igro je v statistični vrstici viden porabljeni čas v obliki `mm:ss`; minute imajo najmanj dve mesti brez omejitve navzgor (npr. `6000` s → `100:00`).
+  2. Med aktivno igro se prikaz časa sproti posodablja.
+  3. Prikaz uporablja obstoječo vrednost `durationSeconds` brez dodatnega časovnika ali kopije stanja.
+  4. Po zmagi se čas ustavi; prikaz v statistični vrstici in čas v povzetku zmage (`WinModal`) sta enaka.
+  5. Ostale funkcionalnosti (ugibanje, namigi, zadetki, povzetek, deljenje, shranjevanje) ostanejo nespremenjene.
+* **Specifikacija:** [spec.md](specs/001-live-timer/spec.md), [plan.md](specs/001-live-timer/plan.md), [tasks.md](specs/001-live-timer/tasks.md)
