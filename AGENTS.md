@@ -23,6 +23,7 @@
 - `scripts/`: testi ter skripte za gradnjo ugank, backenda in deploy.
 - `docs/`: specifikacije, uporabniške zgodbe, wireframes, ADR in predhodni pregled.
 - `.github/workflows/ci-cd.yml`, `Dockerfile`: obstoječi CI/CD in produkcijska slika.
+- `mcp-server/`: ločen TypeScript stdio MCP paket; `src/`, `test/` in lasten `README.md`.
 
 ## Namestitev in lokalni zagon
 
@@ -42,6 +43,11 @@ Ukaze izvajaj iz korena repozitorija, tudi za backend. CI uporablja Node.js 24.
 | Testi s pokritostjo (kot v CI) | `npm run test:coverage` |
 | Generiranje Prisma odjemalca | `npm run db:generate` |
 | Preverjanje tipov in gradnja obeh delov | `npm run build` |
+| Prva namestitev in lockfile MCP paketa | `npm --prefix mcp-server install` |
+| Ponovljiva namestitev MCP paketa | `npm --prefix mcp-server ci` |
+| Lint MCP kode in testov (korenski Oxlint) | `npm --prefix mcp-server run lint` |
+| Integracijski MCP testi (predhodno gradijo paket) | `npm --prefix mcp-server test` |
+| Samostojna gradnja MCP paketa | `npm --prefix mcp-server run build` |
 
 Frontend posluša na `http://localhost:5173`, backend privzeto na `http://localhost:3001`.
 Vite posreduje `/api` na backend. Lokalni demo način deluje brez zunanje baze in ključev.
@@ -76,6 +82,7 @@ Za lokalni preizkus ne priklapljaj produkcijske baze ali uporabljaj produkcijski
 
 - Izvedi `npm run lint` in `npm test`; napak ne prikrivaj z izklapljanjem pravil ali testov.
 - Pri spremembah TypeScript kode ali gradnje izvedi tudi `npm run build`.
+- Pri MCP spremembah izvedi tudi ločene lint, test in build ukaze; korenski CI paketa ne vključuje.
 - Za spremenjeni uporabniški potek preveri pogoje sprejemljivosti; Vitest ni celovit
   brskalniški preizkus. Navedi, kaj je bilo dejansko preverjeno in kaj ostaja nepreverjeno.
 - Če preverjanja ni mogoče izvesti, navedi razlog; ne trdi, da je uspelo.
@@ -91,7 +98,7 @@ Za lokalni preizkus ne priklapljaj produkcijske baze ali uporabljaj produkcijski
   ter izvajanje `db:push`, `db:seed` ali drugih ukazov, ki spreminjajo bazo.
 - Okoljske datoteke, vključno z `.env*`, produkcijski ključi in konfiguracija Supabase/Auth.
 - Odvisnosti in skupna orodja: `package.json`, `package-lock.json`, `.oxlintrc.json`,
-  `tsconfig*.json`, `vite.config.ts` in `vitest.config.ts`.
+  `tsconfig*.json`, `vite.config.ts`, `vitest.config.ts` in `mcp-server/package*.json`.
 - Varnostni mehanizmi: preverjanje JWT in vlog, lastništvo sej, maskiranje skritih besed,
   omejevanje zahtevkov in druge zaščite v `backend/src/middleware/` ter povezanih poteh/utils.
 
@@ -102,7 +109,7 @@ Skrivnosti ne izpisuj v odgovore, dnevnike ali datoteke za oddajo.
 - Projektna konfiguracija je `.claude/settings.json`; globalnih nastavitev ne spreminjaj.
 - `PostToolUse` po `Edit`, `Write` ali `MultiEdit` sproži `.claude/hooks/lint-file.mjs`.
   Hook preveri samo spremenjeno JS/TS datoteko v `src/`, `backend/src/`, `scripts/`,
-  `prisma/`, `.claude/hooks/` ali `vite.config.ts`/`vitest.config.ts` z lokalnim Oxlint.
+  `prisma/`, `.claude/hooks/`, `mcp-server/src/`, `mcp-server/test/` ali Vite/Vitest konfiguraciji z Oxlint.
   Ne popravlja kode; opozorila in napake vrne agentu. Urejanje je takrat že izvedeno.
   Markdown, JSON in CSS preskoči; sprememb prek Bash ali zunanjega urejevalnika ne zazna.
   Hook ne nadomesti obveznega celotnega linta in testov pred oddajo.
@@ -120,3 +127,12 @@ Skrivnosti ne izpisuj v odgovore, dnevnike ali datoteke za oddajo.
 - To so omejitve orodja, ne OS peskovnik: dovoljeni npm ukazi in hooki izvajajo
   repozitorijsko kodo. Njihova sprememba lahko spremeni učinek dovoljenega ukaza.
   Ne uporabljaj bypassPermissions ali hookov ne izklapljaj zaradi zavrnitve.
+
+## Lokalni MCP strežnik
+
+- Pred delom preberi `mcp-server/README.md`. Ne nalagaj `.env`; poverilnice poda uporabnica prek okolja.
+- MCP uporablja samo lokalni API; pred igralnimi orodji preveri `/api/auth/me`, vlogo PLAYER in identiteto.
+- Nikoli ne nadaljuj kot gost; sejo poveži s preverjenim uporabnikom in ohrani strežniško maskiranje.
+- Pravi račun in demonstracijo izvedi samo po uporabničinem naročilu; testi uporabljajo sintetičen API.
+- Lokalni backend mora imeti izključeno nalaganje `.env` ter prazne povezovalne spremenljivke baze/Supabase.
+- Za stdio je `stdout` samo protokol; diagnostika je sanitizirana na `stderr`, brez tokenov in gesel.

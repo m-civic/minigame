@@ -43,6 +43,10 @@ Poti v tem skillu so relativne glede na koren repozitorija. Upoštevaj `AGENTS.m
 - Ohrani preprečevanje podvojenih ugibanj brez povečanja števca, omejitve namigov
   in pogoj zmage z razkritjem vseh ciljnih besed naslova. Ne razkrivaj skritih
   odgovorov v novih props ali API podatkih pred zmago.
+- Pri igralnih MCP orodjih v `mcp-server/` uporabi obstoječi lokalni HTTP API, ne kopije
+  igralnega pogona. Pred akcijo preveri identiteto PLAYER prek `/api/auth/me`; uporabljaj
+  samo sejo tega uporabnika in zavrni nadaljevanje kot gost. Ohranitev maskiranja ter
+  omejitev neatomarnega preverjanja identitete preveri po `mcp-server/README.md`.
 
 ## 4. Preveri rezultat
 

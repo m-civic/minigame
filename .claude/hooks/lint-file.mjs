@@ -20,7 +20,7 @@ try {
   const local = relative(root, file);
   if (isAbsolute(local) || local === '..' || local.startsWith(`..${sep}`)) process.exit(0);
   const normalized = local.split(sep).join('/');
-  const source = /^(src|backend\/src|scripts|prisma|\.claude\/hooks)\/.+\.(?:[cm]?[jt]s|[jt]sx)$/.test(normalized);
+  const source = /^(src|backend\/src|scripts|prisma|\.claude\/hooks|mcp-server\/(?:src|test))\/.+\.(?:[cm]?[jt]s|[jt]sx)$/.test(normalized);
   if (!source && !['vite.config.ts', 'vitest.config.ts'].includes(normalized)) process.exit(0);
 
   const result = spawnSync(resolve(root, 'node_modules/.bin/oxlint'), [
