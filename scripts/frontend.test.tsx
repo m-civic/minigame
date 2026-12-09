@@ -17,6 +17,10 @@ import { formatDuration } from '../src/utils/format-duration';
 import { StatsRibbon } from '../src/components/input/StatsRibbon';
 import { InputBar } from '../src/components/input/InputBar';
 import { WinModal } from '../src/components/modals/WinModal';
+import { GuessLogSidebar } from '../src/components/sidebar/GuessLogSidebar';
+import { getVisibleGuesses } from '../src/utils/guess-log';
+import type { FilterMode, SortOrder } from '../src/utils/guess-log';
+import type { GuessItem } from '../src/types/game';
 
 const puzzle: Puzzle = JSON.parse(readFileSync('public/puzzles/today.json', 'utf8'));
 
@@ -182,5 +186,104 @@ describe('US-16: prikaz porabljenega časa', () => {
     expect(modalHtml).toContain('02:05');
     expect(modalHtml).toContain('ČAS');
     expect(renderRibbon(125)).toContain('<strong>02:05</strong>');
+  });
+});
+
+describe('US-17: filtriranje neuspešnih ugibanj', () => {
+  const guess = (word: string, hits: number, timestamp: number): GuessItem => ({
+    id: `g-${word}`, word, stem: word, hits, isTitleHit: false, timestamp
+  });
+  // Primer D iz spec.md, podan obrnjeno (najnovejši prvi) kot v useGame.
+  const historyD: GuessItem[] = [
+    guess('zebra', 0, 5000), guess('apple', 0, 4000), guess('theory', 4, 3000),
+    guess('germany', 0, 2000), guess('physics', 12, 1000)
+  ];
+  const words = (items: GuessItem[]) => items.map(item => item.word);
+
+  test.each<[FilterMode, SortOrder, string, string[]]>([
+    ['all', 'recent', '', ['zebra', 'apple', 'theory', 'germany', 'physics']],
+    ['all', 'recent', '  Y ', ['theory', 'germany', 'physics']],
+    ['all', 'recent', 'xyz', []],
+    ['all', 'hits', '', ['physics', 'theory', 'zebra', 'apple', 'germany']],
+    ['all', 'hits', '  Y ', ['physics', 'theory', 'germany']],
+    ['all', 'hits', 'xyz', []],
+    ['all', 'alpha', '', ['apple', 'germany', 'physics', 'theory', 'zebra']],
+    ['all', 'alpha', '  Y ', ['germany', 'physics', 'theory']],
+    ['all', 'alpha', 'xyz', []],
+    ['hits', 'recent', '', ['theory', 'physics']],
+    ['hits', 'recent', '  Y ', ['theory', 'physics']],
+    ['hits', 'recent', 'xyz', []],
+    ['hits', 'hits', '', ['physics', 'theory']],
+    ['hits', 'hits', '  Y ', ['physics', 'theory']],
+    ['hits', 'hits', 'xyz', []],
+    ['hits', 'alpha', '', ['physics', 'theory']],
+    ['hits', 'alpha', '  Y ', ['physics', 'theory']],
+    ['hits', 'alpha', 'xyz', []],
+    ['misses', 'recent', '', ['zebra', 'apple', 'germany']],
+    ['misses', 'recent', '  Y ', ['germany']],
+    ['misses', 'recent', 'xyz', []],
+    ['misses', 'hits', '', ['zebra', 'apple', 'germany']],
+    ['misses', 'hits', '  Y ', ['germany']],
+    ['misses', 'hits', 'xyz', []],
+    ['misses', 'alpha', '', ['apple', 'germany', 'zebra']],
+    ['misses', 'alpha', '  Y ', ['germany']],
+    ['misses', 'alpha', 'xyz', []]
+  ])('filter %s, razvrščanje %s, iskanje "%s" → %j', (filterMode, sortOrder, filterText, expected) => {
+    expect(words(getVisibleGuesses(historyD, filterMode, filterText, sortOrder))).toEqual(expected);
+  });
+
+  test('getVisibleGuesses ne spreminja vhodne zgodovine', () => {
+    const before = structuredClone(historyD);
+    const result = getVisibleGuesses(historyD, 'misses', '', 'alpha');
+    expect(historyD).toEqual(before);
+    expect(result).not.toBe(historyD);
+  });
+
+  test('prazna zgodovina vrne prazen seznam za vse kombinacije', () => {
+    for (const mode of ['all', 'hits', 'misses'] as FilterMode[]) {
+      for (const order of ['recent', 'hits', 'alpha'] as SortOrder[]) {
+        for (const text of ['', '  Y ', 'xyz']) {
+          expect(getVisibleGuesses([], mode, text, order)).toEqual([]);
+        }
+      }
+    }
+  });
+
+  const onlyHits = [guess('theory', 4, 3000), guess('physics', 12, 1000)];
+
+  test('zgodovina samo z zadetki in filter misses vrne prazen seznam', () => {
+    expect(getVisibleGuesses(onlyHits, 'misses', '', 'recent')).toEqual([]);
+  });
+
+  const renderSidebar = (guesses: GuessItem[]) => renderToStaticMarkup(
+    <GuessLogSidebar guesses={guesses} isOpenMobile={false}
+      onCloseMobile={() => {}} onSelectWord={() => {}} />
+  );
+  const tabs = (html: string) => [...html.matchAll(
+    /class="(wf-btn(?:-dark)?)"[^>]*>(VSI|ZADETKI|BREZ ZADETKOV) (\d+)</g
+  )].map(([, className, label, count]) => ({ className, label, count: Number(count) }));
+  const rows = (html: string) => [...html.matchAll(/>(\d+)<\/span>([A-Z]+)/g)]
+    .map(([, order, word]) => [Number(order), word]);
+
+  test('SSR z D: števci 5/2/3, privzeto VSI in izvirne številke vrstic', () => {
+    const html = renderSidebar(historyD);
+    expect(tabs(html)).toEqual([
+      { className: 'wf-btn-dark', label: 'VSI', count: 5 },
+      { className: 'wf-btn', label: 'ZADETKI', count: 2 },
+      { className: 'wf-btn', label: 'BREZ ZADETKOV', count: 3 }
+    ]);
+    expect(rows(html)).toEqual([
+      [5, 'ZEBRA'], [4, 'APPLE'], [3, 'THEORY'], [2, 'GERMANY'], [1, 'PHYSICS']
+    ]);
+  });
+
+  test('SSR prazne zgodovine: števci 0/0/0 in obstoječe sporočilo', () => {
+    const html = renderSidebar([]);
+    expect(tabs(html).map(tab => tab.count)).toEqual([0, 0, 0]);
+    expect(html).toContain('Seznam poskusov je še prazen.');
+  });
+
+  test('SSR zgodovine samo z zadetki: BREZ ZADETKOV 0', () => {
+    expect(tabs(renderSidebar(onlyHits)).map(tab => tab.count)).toEqual([2, 2, 0]);
   });
 });
