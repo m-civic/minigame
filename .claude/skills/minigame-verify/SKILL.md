@@ -33,6 +33,9 @@ Poti so relativne glede na koren repozitorija. `AGENTS.md` je vir ukazov in omej
 - Za časovno logiko po potrebi uporabi Vitest lažne časovnike; za dejanski življenjski
   cikel React hooka uporabi ustrezno preverjanje. Sam izris komponente ne potrdi teka časa.
   Ne dodajaj DOM testnega okolja ali knjižnice brez potrditve spremembe odvisnosti.
+- Ločeni `mcp-server/` uporablja `node:test` in uradni MCP SDK klient prek stdio z lokalnim
+  sintetičnim HTTP API-jem. Preveri argumente, odgovore, identiteto, lastništvo seje,
+  maskiranje in varne napake; ne ustvarjaj pravih računov ali uporabljaj pravih poverilnic.
 
 ## 3. Izvedi projektna preverjanja
 
@@ -41,6 +44,10 @@ Poti so relativne glede na koren repozitorija. `AGENTS.md` je vir ukazov in omej
 - Gradnjo in pokritost izvajaj skladno z `AGENTS.md` ter obsegom spremembe.
   Ob napaki loči napako vedenja od omejitve okolja, npr. `listen EPERM`.
   Ne spreminjaj konfiguracije ali testov zgolj zato, da bi obšel omejitev okolja.
+- Pri MCP spremembah izvedi tudi ločene lint, test in build ukaze iz `AGENTS.md`.
+  SDK integracijski testi niso dokaz demonstracije skozi Claude Code: vsaj dva dejanska
+  klica orodij in branje resource preveri posebej, ko uporabnica dovoli račun in demonstracijo.
+  Rezultate in omejitve navedi v `mcp-server/README.md`, brez dodatnih poročilnih datotek.
 
 ## 4. Preveri v brskalniku, ko je Playwright MCP na voljo
 

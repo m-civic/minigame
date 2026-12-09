@@ -11,6 +11,16 @@
         "--headless",
         "--isolated"
       ]
+    },
+    "minigame": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["mcp-server/dist/index.js"],
+      "env": {
+        "MINIGAME_API_URL": "${MINIGAME_API_URL:-http://127.0.0.1:3001}",
+        "MINIGAME_EMAIL": "${MINIGAME_EMAIL}",
+        "MINIGAME_PASSWORD": "${MINIGAME_PASSWORD}"
+      }
     }
   }
 }
