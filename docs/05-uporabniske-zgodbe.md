@@ -1,6 +1,6 @@
 # 5. Uporabniške zgodbe in pogoji sprejemljivosti
 
-Dokument vsebuje 16 uporabniških zgodb z natančnimi pogoji sprejemljivosti (*Acceptance Criteria*). Uporabniške zgodbe izhajajo iz funkcionalnosti, definiranih v 1. nalogi, ter sledijo standardni strukturi:
+Dokument vsebuje 17 uporabniških zgodb z natančnimi pogoji sprejemljivosti (*Acceptance Criteria*). Uporabniške zgodbe izhajajo iz funkcionalnosti, definiranih v 1. nalogi, ter sledijo standardni strukturi:
 > **Kot [uporabniška vloga] želim [dejanje/cilj], da [razlog/vrednost].**
 
 Vsi pogoji sprejemljivosti so zastavljeni po načelih **INVEST** (neodvisni, pogajalski, vredni, ocenljivi, obvladljivi in preverljivi).
@@ -215,3 +215,18 @@ Vsi pogoji sprejemljivosti so zastavljeni po načelih **INVEST** (neodvisni, pog
   4. Po zmagi se čas ustavi; prikaz v statistični vrstici in čas v povzetku zmage (`WinModal`) sta enaka.
   5. Ostale funkcionalnosti (ugibanje, namigi, zadetki, povzetek, deljenje, shranjevanje) ostanejo nespremenjene.
 * **Specifikacija:** [spec.md](specs/001-live-timer/spec.md), [plan.md](specs/001-live-timer/plan.md), [tasks.md](specs/001-live-timer/tasks.md)
+
+---
+
+### US-17: Filtriranje neuspešnih ugibanj
+* **Povezana funkcionalnost:** 3. Interaktivni cenzurirani dokument [MVP] (stranska vrstica z zgodovino poskusov, WF-01)
+* **Uporabniška vloga:** Gost, Registriran igralec
+* **Uporabniška zgodba:**
+  Kot igralec želim prikazati samo ugibanja brez zadetkov, da lahko pregledam neuspešne poskuse.
+* **Pogoji sprejemljivosti (Acceptance Criteria):**
+  1. Zavihek `BREZ ZADETKOV` prikaže samo poskuse z 0 zadetki.
+  2. Števec zavihka šteje poskuse brez zadetkov v celotni zgodovini trenutne seje, neodvisno od iskanja, in je skladen s števcema `VSI` in `ZADETKI` (VSI = ZADETKI + BREZ ZADETKOV).
+  3. Filter deluje skupaj z obstoječim iskanjem (brez presledkov na robovih, neobčutljivo na velikost črk) in vsemi tremi razvrščanji.
+  4. Vrstice ohranijo izvirne zaporedne številke poskusov; po vrnitvi na `VSI` je vidna celotna zgodovina.
+  5. Prazni rezultati uporabijo obstoječi sporočili; privzeto je izbran zavihek `VSI`.
+* **Specifikacija:** [spec.md](specs/002-guess-filter/spec.md), [plan.md](specs/002-guess-filter/plan.md), [tasks.md](specs/002-guess-filter/tasks.md)

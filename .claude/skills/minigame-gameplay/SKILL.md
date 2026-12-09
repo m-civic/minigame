@@ -30,6 +30,9 @@ Poti v tem skillu so relativne glede na koren repozitorija. Upoštevaj `AGENTS.m
 
 ## 3. Izvedi najmanjšo spremembo
 
+- Povezane uvoze in njihovo uporabo, kadar je mogoče, dodaj v istem smiselnem urejanju,
+  da `PostToolUse` lint hook ne javlja začasnih opozoril `no-unused-vars`.
+  Linta, pravil in hooka zaradi vmesnih opozoril ne izklapljaj.
 - Ponovno uporabi obstoječe komponente, tipe, `src/utils/game-rules.ts` in sloge
   iz `src/index.css`. Izračunljive vrednosti izpelji iz obstoječega stanja.
 - Ohrani API način in rezervni statični način v `useGame`; sprememba prikaza sama

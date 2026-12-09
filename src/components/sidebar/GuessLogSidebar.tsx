@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import type { GuessItem } from '@/types/game';
 import { X, Search } from 'lucide-react';
 import { GuessLogRow } from '@/components/sidebar/GuessLogRow';
+import { getVisibleGuesses } from '@/utils/guess-log';
+import type { SortOrder, FilterMode } from '@/utils/guess-log';
 
 export interface GuessLogSidebarProps {
   guesses: GuessItem[];
@@ -12,8 +14,7 @@ export interface GuessLogSidebarProps {
   currentMatchIndex?: number;
 }
 
-export type SortOrder = 'recent' | 'hits' | 'alpha';
-export type FilterMode = 'all' | 'hits';
+export type { SortOrder, FilterMode };
 
 export const GuessLogSidebar: React.FC<GuessLogSidebarProps> = ({
   guesses,
@@ -27,24 +28,7 @@ export const GuessLogSidebar: React.FC<GuessLogSidebarProps> = ({
   const [sortOrder, setSortOrder] = useState<SortOrder>('recent');
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
 
-  const filtered = guesses.filter(g => {
-    if (filterMode === 'hits' && g.hits <= 0) return false;
-    return g.word.toLowerCase().includes(filterText.toLowerCase().trim());
-  });
-
-  const sorted = [...filtered].sort((a, b) => {
-    if (sortOrder === 'recent') {
-      return b.timestamp - a.timestamp;
-    }
-    if (sortOrder === 'hits') {
-      if (b.hits !== a.hits) return b.hits - a.hits;
-      return b.timestamp - a.timestamp;
-    }
-    if (sortOrder === 'alpha') {
-      return a.word.localeCompare(b.word);
-    }
-    return 0;
-  });
+  const sorted = getVisibleGuesses(guesses, filterMode, filterText, sortOrder);
 
   // WF-01: Dodelitev zaporednih številk poskusov (1 do N) glede na čas vnosa
   const orderMap = new Map<string, number>();
@@ -64,12 +48,12 @@ export const GuessLogSidebar: React.FC<GuessLogSidebarProps> = ({
           )}
         </div>
 
-        {/* WF-01: Dva zavihka: VSI [count] in ZADETKI [count] */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, width: '100%' }}>
+        {/* WF-01 + US-17: zavihki VSI [count], ZADETKI [count] in BREZ ZADETKOV [count] */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, width: '100%' }}>
           <button
             type="button"
             className={filterMode === 'all' ? 'wf-btn-dark' : 'wf-btn'}
-            style={{ height: 32, padding: '0 8px', fontSize: '0.74rem' }}
+            style={{ flex: '1 1 auto', height: 32, padding: '0 8px', fontSize: '0.74rem' }}
             onClick={() => setFilterMode('all')}
           >
             VSI {guesses.length}
@@ -77,10 +61,18 @@ export const GuessLogSidebar: React.FC<GuessLogSidebarProps> = ({
           <button
             type="button"
             className={filterMode === 'hits' ? 'wf-btn-dark' : 'wf-btn'}
-            style={{ height: 32, padding: '0 8px', fontSize: '0.74rem' }}
+            style={{ flex: '1 1 auto', height: 32, padding: '0 8px', fontSize: '0.74rem' }}
             onClick={() => setFilterMode('hits')}
           >
             ZADETKI {guesses.filter(g => g.hits > 0).length}
+          </button>
+          <button
+            type="button"
+            className={filterMode === 'misses' ? 'wf-btn-dark' : 'wf-btn'}
+            style={{ flex: '1 1 auto', height: 32, padding: '0 8px', fontSize: '0.74rem' }}
+            onClick={() => setFilterMode('misses')}
+          >
+            BREZ ZADETKOV {guesses.filter(g => g.hits === 0).length}
           </button>
         </div>
       </div>

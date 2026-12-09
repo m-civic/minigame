@@ -46,6 +46,12 @@ Poti so relativne glede na koren repozitorija. `AGENTS.md` je vir ukazov in omej
 
 - Najprej preveri razpoložljivost MCP orodij. Če Playwright MCP ni konfiguriran ali
   povezava ne deluje, označi brskalniško preverjanje kot neizvedeno; ne konfiguriraj ga sam.
+- Pred prvim brskalniškim klicem preveri, da aktivni Playwright MCP začasne DOM izpise in
+  dnevnike zapisuje v absolutno mapo za sejo zunaj repozitorija, npr.
+  `/private/tmp/minigame-playwright-<seja>/`. Za samodejna imena preveri `--output-dir`;
+  izrecni `filename` naj bo absolutna pot v isti zunanji mapi, saj zanj `--output-dir` ne velja.
+  Če zunanja izhodna mapa ni zagotovljena, navedi oviro pred ustvarjanjem izpisov;
+  konfiguracij in zaščit ne spreminjaj sam ter izpisov ne dodajaj v Git.
 - Zaženi lokalno aplikacijo z ukazom iz `AGENTS.md` in odpri `http://localhost:5173`.
   Preveri, da igralni potek uporablja lokalni backend, če kriterij zadeva API način.
 - V izolirani brskalniški seji uporabi drevo dostopnosti oziroma DOM za izbiro elementov.
@@ -54,6 +60,12 @@ Poti so relativne glede na koren repozitorija. `AGENTS.md` je vir ukazov in omej
   ne sklepaj o delovanju časovnika iz ene same prikazane vrednosti.
 - Preveri povezane regresije, npr. števce, ugibanje in povzetek zmage, če jih poseg zadeva.
   Zabeleži relevantne napake konzole ali omrežja in ustavi procese, ki si jih sam zagnal.
+- Pri spremembah kontrolnikov s števci preveri prelivanje tudi z dvomestnimi vrednostmi
+  (vsaj 10 v vsakem zadevnem števcu). Pri 375 px odpri mobilno stransko vrstico, pri
+  1280 px upoštevaj dejansko širino stranske vrstice. Z DOM meritvami primerjaj
+  `scrollWidth` in `clientWidth` ter robove kontrolnikov; preveri prekrivanje, odrezano
+  besedilo in dostopnost gumbov. Uporabi dejanske vnose ali odobrene testne podatke;
+  ne spreminjaj aplikacije samo za preizkus in ne dodajaj screenshotov.
 
 ## 5. Poročaj
 
