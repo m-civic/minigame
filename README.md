@@ -146,6 +146,33 @@ Workflow [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) se sproži
 3. **test** — zažene teste frontenda in backenda; poročilo o pokritosti kode shrani kot artefakt.
 4. **deploy** — samo ob pushu na `main` in po uspešnih jobih lint, build in test: v okolju `production` namesti artefakte iz joba build (frontend na Cloudflare Pages, backend na Render prek GHCR).
 
+Ob PR v `main` se dodatno izvajajo:
+
+- **e2e** — natanko pet scenarijev Playwright/Chromium: ugibanje in obnova seje, filtriranje zgodovine, trije namigi, zmaga/čas/deljenje ter registracija/prijava/arhiv. Uporablja sveža lokalna strežnika brez `.env`, baze in Supabase; statični fallback je blokiran. `e2e-results` vsebuje poročilo, `e2e-failure-videos` pa videe neuspelih testov, če se je brskalnik zagnal. Artefakti se hranijo 14 dni.
+- **megalinter** — ESLint za TypeScript/TSX in JavaScript, kompleksnost največ 25, JSCPD s pragom 5 % ter Semgrep in Trivy. Kakovost se preverja na spremenjenih datotekah (JSCPD dobi generiran seznam izključitev); nameščena, generirana koda in gradnje so izključene. Varnostni pregledi zajamejo celoten repozitorij in oba lockfila, vključno z razvojnimi odvisnostmi; skupni korenski lockfile vsebuje frontend in backend. Trivy ustavi CI pri HIGH/CRITICAL, tudi pri že obstoječih ranljivostih. Semgrep vključuje JavaScript, TypeScript, React, Node.js in tri ciljna preverjanja bližnjic: prazen catch, nedokončana implementacija in preskočeni/izolirani testi.
+- **agent-scan** — le ob relevantnih spremembah: dejanski `.mcp.json`, `.claude/settings.json`, hooki, skilli, `AGENTS.md`, `CLAUDE.md`, koda MCP in skripte/pravila tega pregleda. `scripts/scan-agent.mjs` iz Gitovega seznama izbere konkretne konfiguracijske datoteke in mape skillov v repozitoriju; prepozna tudi morebitne dodane `.github/mcp.json` in projektne skille. Cisco Skill Scanner statično pregleda pakete skillov, Semgrep pa konfiguracije in kodo MCP. Ne zaganja MCP strežnikov, ne uporablja zunanjega AI-modela ali skrivnosti. To je statični pregled; ne potrjuje vedenja živih orodij. Brez relevantnih sprememb se skenerja ne zaženeta, opravilo pa uspe.
+
+Vsaka napaka pregleda vrne neuspešno opravilo. Ločeni [PR check results](.github/workflows/pr-results.yml) ob zaključku CI prek `workflow_run` komentira rezultate in povezave do artefaktov tudi ob padcu. Bere samo metapodatke GitHub API, brez izvajanja kode ali prenosa artefaktov PR, zato podpira tudi PR iz fork repozitorijev. Workflow mora biti najprej prisoten na privzeti veji; njegov prvi PR komentar še ne more nastati pred tem.
+
+Varen vrstni red integracije: najprej ločeno preglejte in vključite samo `pr-results.yml` v `main` ob ohranjenih obstoječih required checks. Nato posodobite PR naloge 8 na ta `main` in ponovno zaženite njegov CI; zaključek novega izvajanja sproži že nameščeni reporter. Po preverjenem komentarju, artefaktih in zaključku `agent-scan` pri PR brez relevantnih sprememb dodajte nova required preverjanja. Reporterja ne dodajajte med required checks: je ločen `workflow_run` in ne preverjanje glave PR. Združitve v `main` sprožijo obstoječi push CI/CD, zato jih uskladite z dovoljenim produkcijskim postopkom.
+
+Izbira alternativnega pregleda agenta pokriva tri zahtevane skupine: Cisco preverja vse dejanske pakete `SKILL.md` (statična pravila za nevarna navodila in vsebino, blokiranje od MEDIUM naprej); Semgrep preverja `.mcp.json`, nastavitve in hooke agenta (neomejena dovoljenja, zaganjanje lupine, nepripete pakete, zakrito besedilo in očitno razveljavljanje sistemskih navodil) ter izvorno kodo MCP s pravili za Node.js/TypeScript. To je pregled konfiguracij in izvorne kode, brez zagona orodij ali presoje živih MCP odgovorov. Besedilo naloge dopušča primerljivo orodje; sprejetja te alternative pri profesorju ni mogoče potrditi iz repozitorija.
+
+Vite je omejen na varne popravke veje `~8.3.7`. Prisma ostane na veji 6; ker `@prisma/config@6.19.3` pripenja ranljivi tranzitivni različici, sta samo zanj nastavljena override `deepmerge-ts@8.0.3` in `effect@3.22.1`. Prisma tukaj uporablja združevanje konfiguracijskih objektov, ne spremenjenega združevanja vrednosti `Map` v deepmerge 8. Testi `scripts/dependency-compatibility.test.ts` preverjajo dejansko nalaganje ugnezdene konfiguracije in ohranitev zavrnitve neveljavne konfiguracije; generiranje odjemalca in gradnja dodatno preverita uporabo Prisma CLI. Override ni izključitev varnostnega pregleda.
+
+Za lokalni E2E zagon (prosta vrata 3001 in 5173):
+
+```sh
+npm ci
+npm run db:generate
+npx --no-install playwright install --with-deps --no-shell chromium
+npm run test:e2e
+```
+
+Na GitHubu omogočite Actions in uporabljene zunanje actions. V zaščito veje `main` dodajte nova required status checks **e2e**, **megalinter**, **agent-scan** in ohranite **lint**, **build**, **test**; imena izberite po prvem izvajanju. Prepoved združevanja začne veljati šele s to nastavitvijo. Za poročanje mora biti dovoljen `pull-requests: write` za workflow `PR check results`; PR opravila ohranijo `contents: read`. Nova preverjanja ne potrebujejo dodatnih secrets (`SNYK_TOKEN` ni uporabljen); obstoječi deploy secrets ostanejo isti.
+
+Dostop do GitHub Agentic Workflows prek Education ni potrjen. Nadomestni skill [minigame-compliance](.claude/skills/minigame-compliance/SKILL.md) pregleduje združen PR glede na specifikacije in ADR-je ter vrne mesta, zahteve, odstopanja in predloge popravkov. Zaženite ga po združitvi s številko PR; ustvarjanje issue zahteva ločeno dovoljenje. Samodejni pregled po merge zato ni nastavljen.
+
 ---
 
 ## Agentno programiranje

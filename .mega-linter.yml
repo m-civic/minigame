@@ -1,0 +1,32 @@
+# Quality checks receive changed files; repository security scans remain complete.
+VALIDATE_ALL_CODEBASE: false
+DEFAULT_BRANCH: main
+APPLY_FIXES: none
+DISABLE_ERRORS: false
+ENABLE_LINTERS:
+  - TYPESCRIPT_ES
+  - TSX_ESLINT
+  - JAVASCRIPT_ES
+  - COPYPASTE_JSCPD
+  - REPOSITORY_SEMGREP
+  - REPOSITORY_TRIVY
+FILTER_REGEX_EXCLUDE: '(^|/)(node_modules|dist|build|coverage|test-results|playwright-report|megalinter-reports|generated|\.git)/'
+TYPESCRIPT_ES_CONFIG_FILE: eslint.config.mjs
+TSX_ESLINT_CONFIG_FILE: eslint.config.mjs
+JAVASCRIPT_ES_CONFIG_FILE: eslint.config.mjs
+# JSCPD supports project mode only: the preparation step excludes unchanged files.
+COPYPASTE_JSCPD_CONFIG_FILE: .jscpd.changed.json
+REPOSITORY_SEMGREP_RULESETS:
+  - p/javascript
+  - p/typescript
+  - p/react
+  - p/nodejs
+  - .semgrep/ai-shortcuts.changed.yml
+REPOSITORY_SEMGREP_ARGUMENTS: ['--strict', '--metrics=off']
+REPOSITORY_TRIVY_COMMAND_REMOVE_ARGUMENTS: ['--scanners', 'vuln,misconfig']
+REPOSITORY_TRIVY_ARGUMENTS: ['--scanners', 'vuln', '--include-dev-deps', '--severity', 'HIGH,CRITICAL']
+GITHUB_COMMENT_REPORTER: false
+GITHUB_STATUS_REPORTER: false
+FILEIO_REPORTER: false
+UPDATED_SOURCES_REPORTER: false
+PRINT_ALPACA: false

@@ -1,0 +1,11 @@
+{
+  "threshold": 5,
+  "minLines": 10,
+  "minTokens": 100,
+  "format": ["typescript", "tsx", "javascript"],
+  "ignore": [
+    "**/node_modules/**", "**/.git/**", "**/dist/**", "**/build/**",
+    "**/coverage/**", "**/generated/**", "**/test-results/**",
+    "**/playwright-report/**", "**/megalinter-reports/**", "**/*.d.ts"
+  ]
+}

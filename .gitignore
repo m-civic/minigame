@@ -44,3 +44,9 @@ Thumbs.db
 
 # Test coverage reports
 coverage/
+playwright-report/
+test-results/
+megalinter-reports/
+.jscpd.changed.json
+.semgrep/ai-shortcuts.changed.yml
+agent-scan-results/

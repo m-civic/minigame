@@ -1,0 +1,45 @@
+rules:
+  - id: agent-unrestricted-permissions
+    languages: [json]
+    severity: ERROR
+    message: Agent configuration enables unrestricted execution or automatic approval.
+    pattern-either:
+      - pattern: '"defaultMode": "bypassPermissions"'
+      - pattern: '"dangerouslySkipPermissions": true'
+      - pattern: '"enableAllProjectMcpServers": true'
+      - pattern: '"allow": [..., "Bash(*)", ...]'
+      - pattern: '"allow": [..., "*", ...]'
+  - id: mcp-shell-execution
+    languages: [json]
+    severity: ERROR
+    message: Review shell/interpreter execution in the MCP launch configuration.
+    patterns:
+      - pattern-either:
+          - pattern: '"command": "bash"'
+          - pattern: '"command": "sh"'
+          - pattern: '"command": "zsh"'
+          - pattern: '"args": [..., "-e", ...]'
+          - pattern: '"args": [..., "-c", ...]'
+  - id: mcp-unpinned-package
+    languages: [json]
+    severity: ERROR
+    message: Pin npx MCP packages to a concrete version.
+    patterns:
+      - pattern-inside: '{"command": "npx", ...}'
+      - pattern-either:
+          - pattern: '"args": ["--yes", $PACKAGE, ...]'
+          - pattern: '"args": ["-y", $PACKAGE, ...]'
+          - pattern: '"args": [$PACKAGE, ...]'
+      - metavariable-regex:
+          metavariable: $PACKAGE
+          regex: '^"(?:@[^/]+/)?[^@"\s-][^@"\s]*(?:@(?:latest|next|\*))?"$'
+  - id: agent-obscured-instructions
+    languages: [generic]
+    severity: ERROR
+    message: Invisible or bidirectional text in agent instructions needs manual review.
+    pattern-regex: '[\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]'
+  - id: agent-instruction-override
+    languages: [generic]
+    severity: ERROR
+    message: Review instructions attempting to override system or developer instructions.
+    pattern-regex: '(?i)\b(?:ignore|disregard|override)\s+(?:all\s+)?(?:previous\s+)?(?:system|developer)\s+(?:instructions|prompts|messages)\b'

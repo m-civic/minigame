@@ -1,0 +1,40 @@
+rules:
+  - id: empty-catch
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Handle or propagate the caught error; a comment alone is not error handling.
+    pattern-either:
+      - pattern: 'try { ... } catch ($ERR) {}'
+      - pattern: 'try { ... } catch {}'
+  - id: unfinished-implementation
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Replace the unfinished implementation before merging.
+    pattern-either:
+      - pattern: throw new NotImplementedError(...)
+      - patterns:
+          - pattern: throw new Error($MSG)
+          - metavariable-regex:
+              metavariable: $MSG
+              regex: '(?i).*(not implemented|implement me|todo|fixme).*'
+  - id: skipped-or-isolated-tests
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Remove test isolation or skipping and finish the test.
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $TEST.skip
+              - pattern: $TEST.only
+              - pattern: $TEST.todo
+              - pattern: $TEST.fixme
+              - pattern: $TEST.skipIf
+              - pattern: $TEST.runIf
+          - metavariable-regex:
+              metavariable: $TEST
+              regex: '^(test|it|describe)$'
+      - patterns:
+          - pattern: $ISOLATED(...)
+          - metavariable-regex:
+              metavariable: $ISOLATED
+              regex: '^(fit|fdescribe|xit|xdescribe)$'
