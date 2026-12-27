@@ -1,0 +1,71 @@
+name: PR check results
+
+# This workflow runs trusted default-branch code only. It never checks out a PR,
+# downloads its artifacts, or evaluates report text as JavaScript or shell code.
+on:
+  workflow_run:
+    workflows: ['CI/CD']
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+
+concurrency:
+  group: pr-results-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const { owner, repo } = context.repo;
+            if (run.repository.full_name !== `${owner}/${repo}`) return;
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+              owner, repo, run_id: run.id, filter: 'latest', per_page: 100
+            });
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              owner, repo, run_id: run.id, per_page: 100
+            });
+            const names = ['lint', 'build', 'test', 'e2e', 'megalinter', 'agent-scan'];
+            const rows = names.map(name => {
+              const job = jobs.find(job => job.name === name);
+              return `| ${name} | ${job?.conclusion ?? 'not reported'} |`;
+            });
+            const knownArtifacts = new Set(['e2e-results', 'e2e-failure-videos', 'megalinter-results', 'agent-scan-results']);
+            const e2eArtifact = artifacts.find(a => /^e2e-results-(\d+|unknown)-passed-(\d+|unknown)-failed-(\d+|unknown)-skipped$/.test(a.name));
+            const counts = e2eArtifact?.name.match(/^e2e-results-(\d+)-passed-(\d+)-failed-(\d+)-skipped$/);
+            const links = artifacts.filter(a => (knownArtifacts.has(a.name) || a === e2eArtifact) && !a.expired)
+              .map(a => `- [${a === e2eArtifact ? 'e2e-results' : a.name}](https://github.com/${owner}/${repo}/actions/runs/${run.id}/artifacts/${a.id})`);
+            // Fork PRs can be absent from both workflow_run.pull_requests and
+            // commits/{sha}/pulls. Resolve them by their current head SHA.
+            const related = run.pull_requests.length ? run.pull_requests : await github.paginate(
+              github.rest.pulls.list, { owner, repo, state: 'open', base: 'main', per_page: 100 }
+            );
+            for (const candidate of related) {
+              const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: candidate.number });
+              // Ignore stale runs and PRs targeting a different repository/branch.
+              if (pr.base.repo.full_name !== `${owner}/${repo}` || pr.base.ref !== 'main' || pr.head.sha !== run.head_sha) continue;
+              const marker = `<!-- minigame-ci:${run.head_sha} -->`;
+              const body = [marker, '### Rezultati CI',
+                `[Izvajanje in dnevniki](${run.html_url}) · commit \`${run.head_sha}\``,
+                '| Preverjanje | Rezultat |', '| --- | --- |', ...rows, '',
+                ...links, '',
+                counts ? `E2E: ${counts[1]} uspešnih, ${counts[2]} neuspešnih, ${counts[3]} preskočenih.` : 'E2E: število rezultatov ni na voljo; preverite dnevnike.',
+                'Videi so priloženi ob neuspehu po zagonu brskalnika. Podrobnosti so v poročilih.',
+                'Agent scan se izvede samo ob spremembah konfiguracij; brez njih je opravilo uspešno brez pregleda.'
+              ].join('\n');
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner, repo, issue_number: pr.number, per_page: 100
+              });
+              const previous = comments.find(c => c.user.type === 'Bot' && c.body.includes(marker));
+              if (previous) await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+              else await github.rest.issues.createComment({ owner, repo, issue_number: pr.number, body });
+            }
