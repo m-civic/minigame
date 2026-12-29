@@ -14,6 +14,126 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  e2e:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npx --no-install playwright install --with-deps --no-shell chromium
+      - name: Run exactly five browser scenarios
+        run: npm run test:e2e
+      - name: Summarize browser results
+        id: results
+        if: ${{ !cancelled() }}
+        run: |
+          node --input-type=module <<'JS'
+          import { existsSync, readFileSync, appendFileSync } from 'node:fs';
+          if (!existsSync('test-results/results.json')) process.exit(0);
+          const { stats } = JSON.parse(readFileSync('test-results/results.json', 'utf8'));
+          for (const [key, value] of Object.entries({ passed: stats.expected, failed: stats.unexpected, skipped: stats.skipped })) {
+            if (!Number.isSafeInteger(value) || value < 0) throw new Error('Invalid test counts');
+            appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${value}\n`);
+          }
+          JS
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-results-${{ steps.results.outputs.passed || 'unknown' }}-passed-${{ steps.results.outputs.failed || 'unknown' }}-failed-${{ steps.results.outputs.skipped || 'unknown' }}-skipped
+          path: |
+            playwright-report/
+            test-results/results.json
+          retention-days: 14
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-failure-videos
+          path: test-results/**/*.webm
+          retention-days: 14
+          if-no-files-found: warn
+
+  megalinter:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Limit quality analysis to changed files
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/prepare-analysis.mjs
+      - name: Code quality and security
+        uses: oxsecurity/megalinter@v10.2.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: megalinter-results
+          path: megalinter-reports/
+          retention-days: 14
+          if-no-files-found: warn
+
+  agent-scan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Detect agent configuration changes
+        id: scope
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/prepare-analysis.mjs
+      - uses: actions/setup-python@v6
+        if: steps.scope.outputs.agents == 'true'
+        with:
+          python-version: '3.13'
+      - name: Install static scanners
+        if: steps.scope.outputs.agents == 'true'
+        run: python -m pip install cisco-ai-skill-scanner==2.3.4 semgrep==1.190.0
+      - name: Scan actual agent configurations and MCP source without launching servers
+        if: steps.scope.outputs.agents == 'true'
+        run: node scripts/scan-agent.mjs config
+      - name: Scan skill packages for malicious instructions
+        if: ${{ !cancelled() && steps.scope.outputs.agents == 'true' }}
+        run: node scripts/scan-agent.mjs skills
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.scope.outputs.agents == 'true' }}
+        with:
+          name: agent-scan-results
+          path: agent-scan-results/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: No relevant agent changes
+        if: steps.scope.outputs.agents == 'false'
+        run: echo 'Agent scan not needed for this PR.'
+
   lint:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

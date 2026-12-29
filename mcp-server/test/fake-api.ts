@@ -106,6 +106,26 @@ export class FakeApi {
     };
   }
 
+  #guess(body: Record<string, unknown>) {
+    const guess = String(body.word).toLowerCase();
+    const matches = [...TITLE, ...BODY].filter(t => t.type === 'word' && !t.isStopWord && t.text === guess);
+    const duplicate = this.guesses.some(g => g.word === guess);
+    const fresh = duplicate ? [] : matches.filter(t => !this.revealed.has(t.id));
+    if (!duplicate) {
+      fresh.forEach(t => this.revealed.add(t.id));
+      this.guesses.push({ word: guess, hits: matches.length, isTitleHit: matches.some(t => t.isTitle) });
+    }
+    return {
+      alreadyGuessed: duplicate,
+      message: duplicate ? `Beseda »${guess.toUpperCase()}« je bila že uganjena!` : undefined,
+      cleanedWord: guess, stem: guess, hits: matches.length, isTitleHit: matches.some(t => t.isTitle),
+      allMatchingIds: matches.map(t => t.id), newlyRevealedTokens: fresh, isWon: this.isWon,
+      unlockedAchievements: this.isWon && !duplicate ? [{ code: 'FIRST_WIN', title: 'Prva zmaga' }] : [],
+      session: this.#session(this.behavior.foreignSessionOnGuess ? randomUUID() : this.sessionId),
+      fullPuzzle: this.isWon ? this.#puzzle(true) : undefined
+    };
+  }
+
   async #handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     const authorized = req.headers.authorization === `Bearer ${this.token}`;
@@ -148,23 +168,7 @@ export class FakeApi {
         return send(200, { puzzle: this.#puzzle(), session: this.#session() });
       case 'POST /api/game/guess': {
         if (body.sessionId !== this.sessionId || !authorized) return send(403, { error: 'Nimate dostopa do te igralne seje.' });
-        const guess = String(body.word).toLowerCase();
-        const matches = [...TITLE, ...BODY].filter(t => t.type === 'word' && !t.isStopWord && t.text === guess);
-        const duplicate = this.guesses.some(g => g.word === guess);
-        const fresh = duplicate ? [] : matches.filter(t => !this.revealed.has(t.id));
-        if (!duplicate) {
-          fresh.forEach(t => this.revealed.add(t.id));
-          this.guesses.push({ word: guess, hits: matches.length, isTitleHit: matches.some(t => t.isTitle) });
-        }
-        return send(200, {
-          alreadyGuessed: duplicate,
-          message: duplicate ? `Beseda »${guess.toUpperCase()}« je bila že uganjena!` : undefined,
-          cleanedWord: guess, stem: guess, hits: matches.length, isTitleHit: matches.some(t => t.isTitle),
-          allMatchingIds: matches.map(t => t.id), newlyRevealedTokens: fresh, isWon: this.isWon,
-          unlockedAchievements: this.isWon && !duplicate ? [{ code: 'FIRST_WIN', title: 'Prva zmaga' }] : [],
-          session: this.#session(this.behavior.foreignSessionOnGuess ? randomUUID() : this.sessionId),
-          fullPuzzle: this.isWon ? this.#puzzle(true) : undefined
-        });
+        return send(200, this.#guess(body));
       }
       default:
         return send(404, { error: 'Ni najdeno.' });
