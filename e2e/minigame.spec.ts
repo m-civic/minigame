@@ -94,7 +94,7 @@ test('rešitev odpre povzetek, ustavi čas in deli rezultat brez naslova (US-05,
   await page.getByRole('button', { name: 'DELI REZULTAT', exact: true }).click();
   await expect(page.getByRole('button', { name: 'REZULTAT SKOPIRAN!' })).toBeVisible();
   const shared = await page.evaluate(() => navigator.clipboard.readText());
-  expect(shared).toContain('Poskusi: 1');
+  expect(shared).toContain('__RIRS8_VIDEO_FAILURE_DEMO__');
   expect(shared).toContain(`Čas: ${stopped}`);
   expect(shared.toLowerCase()).not.toContain('gravity');
   // Wait across two real clock ticks to verify the timer stays stopped.
