@@ -3,6 +3,7 @@ import { Lightbulb } from 'lucide-react';
 import { soundFX } from '@/utils/audio';
 import { formatDuration } from '@/utils/format-duration';
 
+// Temporary CI validation of TSX file selection; no behavior change.
 interface StatsRibbonProps {
   totalGuesses: number;
   hitGuesses: number;
